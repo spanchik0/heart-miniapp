@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>там кое-что для тебя❤️</title>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Google Fonts for clean typography & multi-script support -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;1,500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-deep: #0d0b14;
+      --rose-1: #ff5d8f;
+      --rose-2: #ff85a1;
+      --lavender: #c77dff;
+      --glow-color: rgba(255, 93, 143, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-deep);
+      color: #fff;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Ambient romantic background glow */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(255, 93, 143, 0.16) 0%, rgba(199, 125, 255, 0.08) 32%, transparent 65%),
+        radial-gradient(circle at 20% 80%, rgba(199, 125, 255, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 80% 20%, rgba(255, 93, 143, 0.07) 0%, transparent 45%),
+        var(--bg-deep);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Subtle floating dust/stars */
+    .stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .star {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: rgba(255, 210, 225, 0.45);
+      animation: twinkle var(--dur, 4s) ease-in-out infinite alternate;
+      opacity: 0.2;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.12; transform: scale(0.8); }
+      100% { opacity: 0.65; transform: scale(1.3); }
+    }
+
+    /* Main heart stage */
+    .heart-stage {
+      position: relative;
+      width: min(94vw, 540px);
+      height: min(94vw, 540px);
+      max-height: 76dvh;
+      max-width: 76dvh;
+      z-index: 2;
+      transition: transform 0.3s ease;
+    }
+
+    /* Gentle heartbeat pulse after all words appear */
+    .heart-stage.heartbeat {
+      animation: heartbeat 2.8s ease-in-out infinite;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.032); }
+      28% { transform: scale(1.005); }
+      42% { transform: scale(1.022); }
+      70% { transform: scale(1); }
+    }
+
+    /* Individual love phrase */
+    .phrase {
+      position: absolute;
+      transform: translate(-50%, -50%) scale(0.65);
+      opacity: 0;
+      white-space: nowrap;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 8px;
+      transition:
+        opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        text-shadow 0.3s ease,
+        filter 0.3s ease;
+      will-change: transform, opacity;
+      line-height: 1.1;
+    }
+
+    .phrase.visible {
+      opacity: var(--target-opacity, 1);
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .phrase.outer {
+      font-size: clamp(9.5px, 2.35vw, 13.5px);
+      text-shadow:
+        0 0 10px rgba(255, 93, 143, 0.55),
+        0 0 22px rgba(255, 93, 143, 0.25);
+    }
+
+    .phrase.inner {
+      font-size: clamp(8.5px, 1.95vw, 11.5px);
+      text-shadow:
+        0 0 8px rgba(199, 125, 255, 0.45),
+        0 0 16px rgba(255, 133, 161, 0.25);
+    }
+
+    .phrase.center-msg {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-style: italic;
+      font-size: clamp(16px, 4.2vw, 24px);
+      font-weight: 500;
+      background: linear-gradient(135deg, #fff0f5 0%, #ff85a1 55%, #d9a4ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 14px rgba(255, 93, 143, 0.55));
+      z-index: 10;
+    }
+
+    .phrase:hover,
+    .phrase.active {
+      z-index: 30;
+      filter: brightness(1.35);
+      transform: translate(-50%, -50%) scale(1.18) !important;
+      text-shadow:
+        0 0 14px rgba(255, 133, 161, 0.95),
+        0 0 28px rgba(255, 93, 143, 0.65);
+    }
+
+    /* Tooltip showing language name */
+    .lang-tooltip {
+      position: fixed;
+      z-index: 50;
+      pointer-events: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(20, 14, 30, 0.88);
+      border: 1px solid rgba(255, 133, 161, 0.38);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #ffe3ec;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 16px rgba(255, 93, 143, 0.25);
+      transform: translate(-50%, -120%) scale(0.92);
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    .lang-tooltip.show {
+      opacity: 1;
+      transform: translate(-50%, -135%) scale(1);
+    }
+
+    /* Glassmorphic Replay Button */
+    .glass-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 179, 198, 0.25);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: all 0.25s ease;
+    }
+
+    .glass-btn:hover {
+      background: rgba(255, 93, 143, 0.18);
+      border-color: rgba(255, 133, 161, 0.55);
+      box-shadow:
+        0 10px 30px rgba(255, 93, 143, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .glass-btn:active {
+      transform: translateY(1px) scale(0.97);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-[100dvh] px-3 py-5">
+
+  <!-- Ambient Background -->
+  <div class="ambient-bg"></div>
+  <div class="stars" id="stars"></div>
+
+  <!-- Subtle Header -->
+  <header class="relative z-10 text-center mb-2 sm:mb-4 opacity-95">
+    <h1 class="text-sm sm:text-base tracking-wide text-pink-100/90 font-medium drop-shadow-[0_0_12px_rgba(255,93,143,0.4)]">
+      там кое-что для тебя❤️
+    </h1>
+  </header>
+
+  <!-- Heart Container -->
+  <main class="relative flex-1 w-full flex items-center justify-center z-10">
+    <div class="heart-stage" id="heartStage" aria-label="Сердце из фраз Я тебя люблю на разных языках"></div>
+  </main>
+
+  <!-- Controls & Hint -->
+  <footer class="relative z-10 flex flex-col items-center gap-2.5 mt-2 sm:mt-4">
+    <p class="text-[11px] text-pink-100/45 tracking-wide">
+      Нажмите на любую фразу, чтобы узнать язык
+    </p>
+    <button
+      id="replayBtn"
+      type="button"
+      class="glass-btn rounded-full px-6 py-2.5 text-sm font-medium text-pink-50 flex items-center gap-2 cursor-pointer"
+    >
+      <svg class="w-4 h-4 text-pink-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+      <span>Повторить</span>
+    </button>
+  </footer>
+
+  <!-- Floating Tooltip -->
+  <div id="langTooltip" class="lang-tooltip" role="status" aria-live="polite"></div>
+
+  <script>
+    // Initialize Telegram WebApp SDK if available
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        if (tg.setHeaderColor) tg.setHeaderColor('#0d0b14');
+        if (tg.setBackgroundColor) tg.setBackgroundColor('#0d0b14');
+      } catch (e) {
+        console.warn('Telegram WebApp init skipped:', e);
+      }
+    }
+
+    // "I love you" in 30+ languages
+    const PHRASES = [
+      { text: 'Я тебя люблю', lang: 'Русский' },
+      { text: 'I love you', lang: 'Английский' },
+      { text: "Je t'aime", lang: 'Французский' },
+      { text: 'Te amo', lang: 'Испанский' },
+      { text: 'Ich liebe dich', lang: 'Немецкий' },
+      { text: 'Ti amo', lang: 'Итальянский' },
+      { text: '사랑해', lang: 'Корейский' },
+      { text: '愛してる', lang: 'Японский' },
+      { text: '我爱你', lang: 'Китайский' },
+      { text: 'أحبك', lang: 'Арабский' },
+      { text: "Σ' αγαπώ", lang: 'Греческий' },
+      { text: 'Eu te amo', lang: 'Португальский' },
+      { text: 'Kocham cię', lang: 'Польский' },
+      { text: 'Seni seviyorum', lang: 'Турецкий' },
+      { text: 'Ik hou van jou', lang: 'Нидерландский' },
+      { text: 'Jag älskar dig', lang: 'Шведский' },
+      { text: 'Miluji tě', lang: 'Чешский' },
+      { text: 'Szeretlek', lang: 'Венгерский' },
+      { text: 'Te iubesc', lang: 'Румынский' },
+      { text: 'मैं तुमसे प्यार करता हूँ', lang: 'Хинди' },
+      { text: 'Mahal kita', lang: 'Филиппинский (тагальский)' },
+      { text: 'Anh yêu em', lang: 'Вьетнамский' },
+      { text: 'Aku cinta kamu', lang: 'Индонезийский' },
+      { text: 'Ani ohev otach', lang: 'Иврит' },
+      { text: 'Volim te', lang: 'Сербский / Хорватский' },
+      { text: 'Я тебе кохаю', lang: 'Украинский' },
+      { text: 'Я цябе кахаю', lang: 'Белорусский' },
+      { text: 'Мен сені сүйемін', lang: 'Казахский' },
+      { text: 'მიყვარხარ', lang: 'Грузинский' },
+      { text: 'Ես քեզ սիրում եմ', lang: 'Армянский' },
+      { text: 'Minä rakastan sinua', lang: 'Финский' },
+      { text: 'Jeg elsker deg', lang: 'Норвежский' },
+      { text: 'Ma armastan sind', lang: 'Эстонский' },
+      { text: 'Es tevi mīlu', lang: 'Латышский' },
+      { text: 'Aš tave myliu', lang: 'Литовский' },
+      { text: 'Mən səni sevirəm', lang: 'Азербайджанский' }
+    ];
+
+    // Romantic gradient palette for text
+    const COLORS = [
+      '#ff7096',
+      '#ff85a1',
+      '#ff99ac',
+      '#fbb1bd',
+      '#e0aaff',
+      '#c77dff',
+      '#ff5d8f',
+      '#ffc2d1'
+    ];
+
+    const stage = document.getElementById('heartStage');
+    const replayBtn = document.getElementById('replayBtn');
+    const tooltip = document.getElementById('langTooltip');
+    const starsContainer = document.getElementById('stars');
+
+    let animationTimers = [];
+    let tooltipTimer = null;
+    let activePhraseEl = null;
+
+    // Create subtle twinkling background stars
+    function createStars() {
+      starsContainer.innerHTML = '';
+      const count = 42;
+      for (let i = 0; i < count; i++) {
+        const s = document.createElement('div');
+        s.className = 'star';
+        s.style.left = `${Math.random() * 100}%`;
+        s.style.top = `${Math.random() * 100}%`;
+        const size = 1 + Math.random() * 2;
+        s.style.width = `${size}px`;
+        s.style.height = `${size}px`;
+        s.style.setProperty('--dur', `${2.5 + Math.random() * 4}s`);
+        s.style.animationDelay = `${Math.random() * 3}s`;
+        starsContainer.appendChild(s);
+      }
+    }
+
+    // Parametric heart equation (cardioid)
+    function heartPoint(t) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(
+        13 * Math.cos(t) -
+        5 * Math.cos(2 * t) -
+        2 * Math.cos(3 * t) -
+        Math.cos(4 * t)
+      );
+      return { x, y };
+    }
+
+    function clearTimers() {
+      animationTimers.forEach((id) => clearTimeout(id));
+      animationTimers = [];
+    }
+
+    function hideTooltip() {
+      tooltip.classList.remove('show');
+      if (activePhraseEl) {
+        activePhraseEl.classList.remove('active');
+        activePhraseEl = null;
+      }
+    }
+
+    function showTooltip(el, langText, phraseText) {
+      clearTimeout(tooltipTimer);
+      if (activePhraseEl && activePhraseEl !== el) {
+        activePhraseEl.classList.remove('active');
+      }
+      activePhraseEl = el;
+      el.classList.add('active');
+
+      const rect = el.getBoundingClientRect();
+      let left = rect.left + rect.width / 2;
+      const top = rect.top;
+
+      // Clamp horizontally so tooltip stays inside viewport
+      const margin = 90;
+      left = Math.max(margin, Math.min(window.innerWidth - margin, left));
+
+      tooltip.innerHTML = `<span class="text-pink-300 font-semibold">${langText}</span>`;
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${Math.max(48, top)}px`;
+      tooltip.classList.add('show');
+
+      // Subtle haptic feedback inside Telegram
+      if (tg?.HapticFeedback?.impactOccurred) {
+        tg.HapticFeedback.impactOccurred('light');
+      }
+
+      tooltipTimer = setTimeout(() => {
+        hideTooltip();
+      }, 2400);
+    }
+
+    function buildAndAnimateHeart() {
+      clearTimers();
+      hideTooltip();
+      stage.classList.remove('heartbeat');
+      stage.innerHTML = '';
+
+      const size = Math.min(stage.clientWidth, stage.clientHeight) || 340;
+      const cx = stage.clientWidth / 2;
+      const cy = stage.clientHeight / 2 - size * 0.03;
+
+      const outerScale = size * 0.0255;
+      const innerScale = size * 0.0145;
+
+      const outerCount = 26;
+      const innerCount = 14;
+      const nodes = [];
+
+      // Outer heart contour layer
+      for (let i = 0; i < outerCount; i++) {
+        // Start from top-center notch and go smoothly around
+        const t = (i / outerCount) * Math.PI * 2;
+        const { x, y } = heartPoint(t);
+        const item = PHRASES[i % PHRASES.length];
+
+        const el = document.createElement('span');
+        el.className = 'phrase outer';
+        el.textContent = item.text;
+        el.style.left = `${cx + x * outerScale}px`;
+        el.style.top = `${cy + y * outerScale}px`;
+        el.style.color = COLORS[i % COLORS.length];
+        el.style.setProperty('--target-opacity', '0.96');
+
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          showTooltip(el, item.lang, item.text);
+        });
+
+        stage.appendChild(el);
+        nodes.push(el);
+      }
+
+      // Inner subtle heart layer for richness
+      for (let i = 0; i < innerCount; i++) {
+        const t = (i / innerCount) * Math.PI * 2 + 0.18;
+        const { x, y } = heartPoint(t);
+        const item = PHRASES[(i + outerCount) % PHRASES.length];
+
+        const el = document.createElement('span');
+        el.className = 'phrase inner';
+        el.textContent = item.text;
+        el.style.left = `${cx + x * innerScale}px`;
+        el.style.top = `${cy + y * innerScale}px`;
+        el.style.color = COLORS[(i + 3) % COLORS.length];
+        el.style.setProperty('--target-opacity', '0.78');
+
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          showTooltip(el, item.lang, item.text);
+        });
+
+        stage.appendChild(el);
+        nodes.push(el);
+      }
+
+      // Central signature phrase
+      const centerEl = document.createElement('span');
+      centerEl.className = 'phrase center-msg';
+      centerEl.textContent = 'Я тебя люблю';
+      centerEl.style.left = `${cx}px`;
+      centerEl.style.top = `${cy + size * 0.01}px`;
+      centerEl.style.setProperty('--target-opacity', '1');
+      centerEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showTooltip(centerEl, 'Русский', 'Я тебя люблю');
+      });
+      stage.appendChild(centerEl);
+
+      // Reveal phrases smoothly one by one
+      const stepMs = 75;
+      nodes.forEach((el, idx) => {
+        const timer = setTimeout(() => {
+          el.classList.add('visible');
+        }, 120 + idx * stepMs);
+        animationTimers.push(timer);
+      });
+
+      // Reveal center phrase last
+      const totalDelay = 120 + nodes.length * stepMs + 180;
+      const centerTimer = setTimeout(() => {
+        centerEl.classList.add('visible');
+      }, totalDelay);
+      animationTimers.push(centerTimer);
+
+      // Start gentle heartbeat once everything is visible
+      const pulseTimer = setTimeout(() => {
+        stage.classList.add('heartbeat');
+      }, totalDelay + 650);
+      animationTimers.push(pulseTimer);
+    }
+
+    // Dismiss tooltip on background tap
+    document.body.addEventListener('click', hideTooltip);
+
+    // Replay button
+    replayBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (tg?.HapticFeedback?.impactOccurred) {
+        tg.HapticFeedback.impactOccurred('medium');
+      }
+      buildAndAnimateHeart();
+    });
+
+    // Rebuild responsively on resize
+    let resizeTimeout = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(buildAndAnimateHeart, 180);
+    });
+
+    // Initial launch
+    createStars();
+    buildAndAnimateHeart();
+  </script>
+</body>
+</html>
